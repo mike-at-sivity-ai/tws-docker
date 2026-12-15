@@ -1,0 +1,29 @@
+# Local development: TWS only (no Authelia, Nginx or API).
+#
+#   docker compose -f docker-compose.dev.yml up --build
+#
+# Then on this machine:
+#   Web UI (noVNC):    http://localhost:6080
+#   Native VNC client: localhost:5900
+#   TWS API socket:    localhost:8888
+#
+# Ports are bound to 127.0.0.1 so nothing is exposed to the rest of the network.
+services:
+  tws:
+    build: .
+    container_name: tws-dev
+    ports:
+      - "127.0.0.1:6080:6081"   # noVNC web UI
+      - "127.0.0.1:5900:5900"   # raw VNC
+      - "127.0.0.1:8888:8888"   # TWS API (socat -> 7496/7497)
+    ulimits:
+      nofile: 10000
+    environment:
+      IB_USERNAME: ${IB_ACCOUNT}
+      IB_PASSWORD: ${IB_PASSWORD}
+      TZ: America/Chicago
+    volumes:
+      - ./jts/jts.ini:/root/Jts/jts.ini
+      - ./jts/tws.xml:/root/tws-config/tws.xml
+    tty: true
+    stdin_open: true

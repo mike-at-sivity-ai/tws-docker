@@ -1,6 +1,14 @@
-FROM debian:bullseye-slim
+FROM debian:bookworm-slim
 
 ENV TZ=US/Eastern
+
+# Workaround: deb.debian.org is unreachable from this network, so use direct mirrors.
+# Build with --build-arg DEBIAN_MIRROR=deb.debian.org to restore the default.
+ARG DEBIAN_MIRROR=ftp.us.debian.org
+RUN sed -i \
+    -e 's|deb.debian.org/debian-security|security.debian.org/debian-security|' \
+    -e "s|deb.debian.org/debian\$|${DEBIAN_MIRROR}/debian|" \
+    /etc/apt/sources.list.d/debian.sources
 
 # Upgrade & Install required packages
 RUN apt-get update && \
@@ -29,7 +37,10 @@ RUN wget2 https://download2.interactivebrokers.com/installers/ibgateway/${TWS_VE
 
 RUN chmod +x "tws-linux-x64.sh" \
     && yes '' | "./tws-linux-x64.sh"  \
-    && rm "tws-linux-x64.sh"
+    && rm "tws-linux-x64.sh" \
+    # The installer records its temporary extraction dir as the JRE location;
+    # point inst_jre.cfg (read by IBC) at the bundled JRE that was actually installed.
+    && for d in /root/Jts/ibgateway/*/; do echo "${d}jre" > "${d}.install4j/inst_jre.cfg"; done
 
 # Copy scripts
 COPY image-files/start.sh ./
