@@ -26,6 +26,7 @@ services:
       TZ: America/Chicago
     volumes:
       - ./jts/jts.ini:/root/Jts/jts.ini
-      - ./jts/tws.xml:/root/tws-config/tws.xml
+      - ./jts/tws.xml:/root/tws-config/tws.xml   # seed only, used when no saved settings exist
+      - ./jts/user-settings:/root/tws-userdata     # TWS's saved settings, persisted across restarts
     tty: true
     stdin_open: true

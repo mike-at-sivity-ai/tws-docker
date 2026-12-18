@@ -46,7 +46,26 @@ import hashlib, sys
 h = hashlib.sha1(sys.argv[1].encode()).hexdigest()
 print(''.join(chr(ord('a') + int(c, 16)) for c in h))
 " "$IB_USERNAME")
-mkdir -p "/root/Jts/$USER_DIR"
-cp /root/tws-config/tws.xml "/root/Jts/$USER_DIR/tws.xml"
+
+# Persist TWS's per-user settings (API config, layouts, etc.) across container
+# recreation. If a settings dir is mounted at /root/tws-userdata, TWS's user dir
+# is a symlink into it, so everything TWS saves lands on the mount.
+SETTINGS_ROOT=/root/tws-userdata
+if [ -d "$SETTINGS_ROOT" ]; then
+    mkdir -p "$SETTINGS_ROOT/$USER_DIR"
+    # A real dir here would be left over from a run without the mount: keep its files.
+    if [ -d "/root/Jts/$USER_DIR" ] && [ ! -L "/root/Jts/$USER_DIR" ]; then
+        cp -an "/root/Jts/$USER_DIR/." "$SETTINGS_ROOT/$USER_DIR/"
+        rm -rf "/root/Jts/$USER_DIR"
+    fi
+    ln -sfn "$SETTINGS_ROOT/$USER_DIR" "/root/Jts/$USER_DIR"
+else
+    mkdir -p "/root/Jts/$USER_DIR"
+fi
+
+# Seed tws.xml from the repo only on first run; after that TWS's own saved settings win.
+if ! ls "/root/Jts/$USER_DIR"/tws*.xml >/dev/null 2>&1; then
+    cp /root/tws-config/tws.xml "/root/Jts/$USER_DIR/tws.xml"
+fi
 
 exec /opt/ibc/scripts/ibcstart.sh "${TWS_MAJOR_VERSION}" "--ibc-ini=/root/config.ini" "--on2fatimeout=restart"
