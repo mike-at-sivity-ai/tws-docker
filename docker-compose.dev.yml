@@ -11,6 +11,8 @@
 services:
   tws:
     build: .
+    # TWS/IB Gateway ships x86-64 only; force amd64 so it runs under Rosetta on Apple Silicon.
+    platform: linux/amd64
     container_name: tws-dev
     ports:
       - "127.0.0.1:6080:6081"   # noVNC web UI
