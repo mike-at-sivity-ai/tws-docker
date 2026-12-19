@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Right-click desktop menu. -->
+<openbox_menu xmlns="http://openbox.org/3.4/menu">
+  <menu id="root-menu" label="Openbox">
+    <item label="Start / show TWS">
+      <action name="Execute"><command>/usr/local/bin/tws-launch</command></action>
+    </item>
+    <item label="Chromium">
+      <action name="Execute"><command>/usr/local/bin/chromium</command></action>
+    </item>
+    <separator />
+    <item label="Shut down container...">
+      <action name="Execute"><command>/usr/local/bin/tws-shutdown</command></action>
+    </item>
+    <separator />
+    <item label="Reconfigure Openbox">
+      <action name="Reconfigure" />
+    </item>
+  </menu>
+</openbox_menu>

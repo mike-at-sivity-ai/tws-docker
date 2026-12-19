@@ -8,7 +8,10 @@ services:
     # "Use Rosetta for x86_64/amd64 emulation" in Docker Desktop, or it's slow.
     platform: linux/amd64
     container_name: tws
-    restart: unless-stopped
+    # on-failure, not unless-stopped: the desktop's "Shut down" icon stops the
+    # container from inside (clean exit 0), and unless-stopped would start it
+    # straight back up. Crashes (non-zero exit) still restart.
+    restart: on-failure
     init: true
     # Time for IBC to close TWS tidily (and save settings) on stop.
     stop_grace_period: 2m

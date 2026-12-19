@@ -59,13 +59,19 @@ On first start with an empty settings folder, the container seeds `jts.ini` and 
 
 - **Daily:** TWS restarts at `AUTO_RESTART_TIME` without asking for 2FA. IB requires a daily restart or logoff; it can't be turned off.
 - **Weekly:** IB requires a full login with IB Key 2FA. IBC does this as a cold restart on Sunday at `COLD_RESTART_TIME`, so pick a time you can approve the notification. Until you do, the API is down.
-- **If another session takes over the login**, TWS exits and is deliberately *not* restarted automatically (restarting would kick your other session out, and the two would fight). The container stays up and its health shows as unhealthy. Restart with `docker compose restart tws`.
+- **If another session takes over the login**, TWS exits and is deliberately *not* restarted automatically (restarting would kick your other session out, and the two would fight). The container stays up and its health shows as unhealthy. Restart it with the TWS icon on the desktop (or right-click the desktop → *Start / show TWS*), or `docker compose restart tws`.
 
 Set `ALERT_WEBHOOK_URL` to be notified when the API has been down for 5 minutes and when it comes back. The container's health is also visible in `docker ps`.
 
 ### Stopping
 
-`docker compose stop` asks IBC to close TWS tidily so it saves its settings (allowed up to 2 minutes).
+`docker compose stop` asks IBC to close TWS tidily so it saves its settings (allowed up to 2 minutes). The *Shut down* icon on the desktop (or right-click the desktop → *Shut down container...*) does the same from inside, after asking. Start again with `docker compose up -d`.
+
+The restart policy is `on-failure`, so a clean shutdown stays down and a crash restarts. It also means the container doesn't come back by itself when Docker restarts; run `docker compose up -d`.
+
+### Desktop icons
+
+Down the top-left of the desktop: **TWS** (starts TWS if it was closed, otherwise brings it to the front), **Chromium**, and **Shut down**. The same actions are on the right-click desktop menu.
 
 ### Upgrading
 

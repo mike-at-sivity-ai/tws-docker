@@ -1,0 +1,57 @@
+# A second tint2 instance that acts as desktop icons: a transparent,
+# launcher-only panel down the left edge, kept below all windows.
+# TWS: starts it after it has been closed (or brings it to the front).
+# Chromium: opens a browser window.
+# Shut down: closes TWS and stops the container (asks first).
+
+panel_items = L
+panel_size = 236 76
+panel_margin = 12 12
+panel_padding = 0 0 0
+panel_background_id = 1
+panel_position = top left vertical
+panel_layer = bottom
+panel_dock = 0
+strut_policy = none
+wm_menu = 1
+autohide = 0
+panel_monitor = all
+startup_notifications = 0
+
+launcher_padding = 0 0 8
+launcher_background_id = 0
+launcher_icon_background_id = 2
+launcher_icon_size = 64
+launcher_tooltip = 1
+launcher_item_app = /usr/share/applications/tws.desktop
+launcher_item_app = /usr/share/applications/chromium-wrapper.desktop
+launcher_item_app = /usr/share/applications/tws-shutdown.desktop
+launcher_icon_theme = hicolor
+
+tooltip_show_timeout = 0.3
+tooltip_hide_timeout = 0.1
+tooltip_padding = 6 4
+tooltip_background_id = 3
+tooltip_font = sans 9
+tooltip_font_color = #ffffff 100
+
+# id 1 — panel: fully transparent
+rounded = 0
+border_width = 0
+background_color = #000000 0
+border_color = #000000 0
+
+# id 2 — icon: highlight on hover
+rounded = 6
+border_width = 0
+background_color = #000000 0
+border_color = #000000 0
+background_color_hover = #ffffff 20
+border_color_hover = #ffffff 30
+background_color_pressed = #ffffff 35
+
+# id 3 — tooltip
+rounded = 3
+border_width = 1
+background_color = #222222 95
+border_color = #555555 100

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Shut down
+Comment=Close TWS and stop the container (asks first)
+Exec=/usr/local/bin/tws-shutdown
+Icon=/usr/share/pixmaps/tws-shutdown-icon.png
+Terminal=false

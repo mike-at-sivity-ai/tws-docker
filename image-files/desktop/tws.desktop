@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Trader Workstation
+Comment=Start TWS, or bring it to the front if it is already running
+Exec=/usr/local/bin/tws-launch
+Icon=/usr/share/pixmaps/tws-icon.png
+Terminal=false
+Categories=Finance;

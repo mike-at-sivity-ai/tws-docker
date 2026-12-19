@@ -1,0 +1,19 @@
+#!/bin/bash
+# Desktop icon / menu action: shuts the whole container down. supervisord
+# stops every program in reverse priority order (so IBC closes TWS tidily and
+# it saves its settings), then exits, which stops the container. Compose's
+# restart policy is on-failure, so a clean exit like this stays stopped.
+# Start it again with: docker compose up -d
+set -uo pipefail
+
+if [ "${1:-}" != "--yes" ]; then
+    xmessage -center -title "Shut down" \
+        -buttons "Shut down:0,Cancel:1" -default Cancel \
+        "Shut down TWS and stop the container?
+
+The desktop will disconnect. Start it again from the host with:
+    docker compose up -d" || exit 0
+fi
+
+echo "tws-shutdown: shutting down the container"
+exec supervisorctl -c /etc/supervisor/supervisord.conf shutdown

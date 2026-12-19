@@ -1,0 +1,21 @@
+#!/bin/bash
+# Desktop icon / menu action: starts TWS (IBC) if it isn't running, otherwise
+# brings its windows to the front. Starting goes through supervisord, so the
+# usual clean shutdown and logging still apply.
+set -uo pipefail
+
+ctl() { supervisorctl -c /etc/supervisor/supervisord.conf "$@"; }
+
+state=$(ctl status ibc 2>/dev/null | awk '{print $2}')
+case "$state" in
+    RUNNING|STARTING)
+        # Raise TWS, or the IBC/login window if TWS isn't up yet.
+        wmctrl -a "Interactive Brokers" 2>/dev/null ||
+            wmctrl -a "IBKR" 2>/dev/null ||
+            wmctrl -a "IBC" 2>/dev/null || true
+        ;;
+    *)
+        echo "tws-launch: starting TWS (was ${state:-unknown})"
+        ctl start ibc
+        ;;
+esac

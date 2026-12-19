@@ -57,9 +57,17 @@ COPY image-files/scripts/tws-env.sh /usr/local/lib/tws-env.sh
 COPY image-files/scripts/entrypoint.sh /usr/local/bin/entrypoint.sh
 COPY image-files/scripts/run-ibc image-files/scripts/run-xvnc image-files/scripts/run-socat \
      image-files/scripts/wait-for-x image-files/scripts/healthcheck image-files/scripts/tws-alert \
-     /usr/local/bin/
+     image-files/scripts/tws-launch image-files/scripts/tws-shutdown /usr/local/bin/
 RUN chmod a+x /usr/local/bin/entrypoint.sh /usr/local/bin/run-* /usr/local/bin/wait-for-x \
-        /usr/local/bin/healthcheck /usr/local/bin/tws-alert
+        /usr/local/bin/healthcheck /usr/local/bin/tws-alert /usr/local/bin/tws-launch \
+        /usr/local/bin/tws-shutdown
+# Desktop icons (and right-click menu entries): start TWS after it has been
+# closed, open Chromium, shut the container down. The icons are 8-bit RGBA
+# PNGs on purpose: this tint2 segfaults loading RGB or grayscale ones.
+COPY image-files/desktop/tws-icon.png /usr/share/pixmaps/tws-icon.png
+COPY image-files/desktop/shutdown-icon.png /usr/share/pixmaps/tws-shutdown-icon.png
+COPY image-files/desktop/tws.desktop image-files/desktop/tws-shutdown.desktop /usr/share/applications/
+COPY image-files/desktop/desktop-icons.tint2rc /etc/xdg/tint2/desktop-icons.tint2rc
 COPY ibc/config.ini /opt/tws-docker/ibc-config.ini
 COPY image-files/jts.ini.default /opt/tws-docker/jts.ini.default
 
@@ -93,7 +101,7 @@ RUN wget2 -q "https://download2.interactivebrokers.com/installers/tws/${TWS_CHAN
     echo "/home/tws/Jts/$version/jre" > .install4j/inst_jre.cfg && \
     echo "Installed TWS $version"
 
-COPY --chown=tws:tws image-files/openbox/rc.xml /home/tws/.config/openbox/rc.xml
+COPY --chown=tws:tws image-files/openbox/rc.xml image-files/openbox/menu.xml /home/tws/.config/openbox/
 COPY --chown=tws:tws image-files/tint2/tint2rc /home/tws/.config/tint2/tint2rc
 RUN xdg-mime default chromium-wrapper.desktop x-scheme-handler/http x-scheme-handler/https && \
     mkdir -p /home/tws/tws-settings /home/tws/ibc
