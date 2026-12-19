@@ -1,3 +1,5 @@
+import hmac
+
 import httpx
 from fastapi import Header, HTTPException, Request
 
@@ -10,7 +12,7 @@ async def require_auth(
 ) -> None:
     # Fast path: API key provided
     if x_api_key is not None:
-        if API_KEY and x_api_key == API_KEY:
+        if API_KEY and hmac.compare_digest(x_api_key.encode(), API_KEY.encode()):
             return
         raise HTTPException(status_code=401, detail="Invalid API key")
 

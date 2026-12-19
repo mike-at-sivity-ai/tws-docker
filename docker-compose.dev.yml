@@ -1,32 +1,36 @@
-# Local development: TWS only (no Authelia, Nginx or API).
-#
-#   docker compose -f docker-compose.dev.yml up --build
-#
-# Then on this machine:
-#   Web UI (noVNC):    http://localhost:6080
-#   Native VNC client: localhost:5900
-#   TWS API socket:    localhost:8888
-#
-# Ports are bound to 127.0.0.1 so nothing is exposed to the rest of the network.
+# Local development: TWS only, reachable from this machine only.
+#   docker compose -f docker-compose.dev.yml up -d --build
+#   desktop: http://localhost:6080/vnc.html    API: localhost:7496 (live) / 7497 (paper)
 services:
   tws:
     build: .
-    # TWS/IB Gateway ships x86-64 only; force amd64 so it runs under Rosetta on Apple Silicon.
+    # IB ships TWS for x86-64 only. On Apple Silicon this runs emulated: turn on
+    # "Use Rosetta for x86_64/amd64 emulation" in Docker Desktop, or it's slow.
     platform: linux/amd64
     container_name: tws-dev
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 2m
     ports:
       - "127.0.0.1:6080:6081"   # noVNC web UI
-      - "127.0.0.1:5900:5900"   # raw VNC
-      - "127.0.0.1:8888:8888"   # TWS API (socat -> 7496/7497)
+      - "127.0.0.1:7496:7496"   # TWS API, live
+      - "127.0.0.1:7497:7497"   # TWS API, paper
+      # Raw VNC works only when VNC_PASSWORD is set; otherwise VNC accepts
+      # connections from inside the container only.
+      - "127.0.0.1:5900:5900"
     ulimits:
       nofile: 10000
     environment:
-      IB_USERNAME: ${IB_ACCOUNT}
-      IB_PASSWORD: ${IB_PASSWORD}
-      TZ: America/Chicago
+      IB_USERNAME: ${IB_ACCOUNT:?set IB_ACCOUNT in .env}
+      IB_PASSWORD: ${IB_PASSWORD:?set IB_PASSWORD in .env}
+      TRADING_MODE: ${TRADING_MODE:-live}
+      TZ: ${TZ:-America/Chicago}
+      # Ports are published on 127.0.0.1 only, so any source is allowed here.
+      API_ALLOWED_RANGE: ${API_ALLOWED_RANGE:-}
+      READ_ONLY_API: ${READ_ONLY_API:-no}
+      TWS_JAVA_HEAP: ${TWS_JAVA_HEAP:-2048m}
+      VNC_PASSWORD: ${VNC_PASSWORD:-}
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
     volumes:
-      - ./jts/jts.ini:/root/Jts/jts.ini
-      - ./jts/tws.xml:/root/tws-config/tws.xml   # seed only, used when no saved settings exist
-      - ./jts/user-settings:/root/tws-userdata     # TWS's saved settings, persisted across restarts
-    tty: true
-    stdin_open: true
+      - ./jts/user-settings:/home/tws/tws-settings   # TWS's saved settings, persisted
+      - ./jts/seed:/seed:ro                          # first-run seed only

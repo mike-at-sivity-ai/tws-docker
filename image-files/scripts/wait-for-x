@@ -1,0 +1,8 @@
+#!/bin/bash
+# Waits until the X server accepts connections, then runs the given command
+# (if any). The entrypoint removes any stale socket, so the socket appearing
+# means Xvnc is actually listening.
+until [ -S /tmp/.X11-unix/X0 ]; do sleep 0.2; done
+if [ $# -gt 0 ]; then
+    exec "$@"
+fi

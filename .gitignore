@@ -5,5 +5,6 @@ authelia/secrets/
 authelia/users_database.yml
 authelia/data/
 
-# TWS per-user settings saved by the container (account-specific, encrypted)
+# TWS runtime state: written by TWS, contains account numbers. Never commit.
 jts/user-settings/
+jts/seed/

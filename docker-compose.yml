@@ -1,29 +1,46 @@
 services:
   tws:
-    #image: registry.upshon.net/tws
     build: .
     container_name: tws
     restart: unless-stopped
-    ports:
-      - "8888:8888"
+    init: true
+    # Time for IBC to close TWS tidily (and save settings) on stop.
+    stop_grace_period: 2m
+    # Nothing is published to the host: the API (7496/7497) and noVNC (6081)
+    # are reached over tws_internal only, by the api and nginx services.
+    # If a client on this host needs the API directly, publish on loopback only
+    # and add the Docker gateway address (e.g. 172.28.0.1/32) to API_ALLOWED_RANGE:
+    # ports:
+    #   - "127.0.0.1:7496:7496"
     expose:
       - "6081"
+      - "7496"
+      - "7497"
     ulimits:
       nofile: 10000
     environment:
-      IB_USERNAME: ${IB_ACCOUNT}
-      IB_PASSWORD: ${IB_PASSWORD}
-      TZ: America/Chicago
+      IB_USERNAME: ${IB_ACCOUNT:?set IB_ACCOUNT in .env}
+      IB_PASSWORD: ${IB_PASSWORD:?set IB_PASSWORD in .env}
+      TRADING_MODE: ${TRADING_MODE:-live}            # live | paper
+      TZ: ${TZ:-America/Chicago}
+      # Only the api service may use the TWS API.
+      API_ALLOWED_RANGE: 172.28.0.10/32
+      READ_ONLY_API: ${READ_ONLY_API:-no}
+      AUTO_RESTART_TIME: ${AUTO_RESTART_TIME:-11:45 PM}
+      COLD_RESTART_TIME: ${COLD_RESTART_TIME:-07:05}
+      TWS_JAVA_HEAP: ${TWS_JAVA_HEAP:-2048m}
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}      # e.g. https://ntfy.sh/<topic>
     volumes:
-      - ./jts/jts.ini:/root/Jts/jts.ini
-      - ./jts/tws.xml:/root/tws-config/tws.xml
-    tty: true
-    stdin_open: true
+      # TWS's saved settings (jts.ini, layouts, API config): survive recreation.
+      - tws_settings:/home/tws/tws-settings
+      # Optional first-run seed: jts.ini and/or tws.xml. Used only when the
+      # settings volume doesn't have them yet.
+      - ./jts/seed:/seed:ro
     networks:
       - tws_internal
 
   authelia:
-    image: authelia/authelia:latest
+    image: authelia/authelia:4.39.28
     container_name: tws-authelia
     restart: unless-stopped
     expose:
@@ -32,6 +49,8 @@ services:
       - ./authelia:/config
       - authelia_data:/data
     environment:
+      TWS_DOMAIN: ${AUTHELIA_DOMAIN:?set AUTHELIA_DOMAIN in .env}   # used in configuration.yml
+      X_AUTHELIA_CONFIG_FILTERS: template
       AUTHELIA_SESSION_SECRET_FILE: /config/secrets/session_secret
       AUTHELIA_STORAGE_ENCRYPTION_KEY_FILE: /config/secrets/storage_encryption_key
       AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET_FILE: /config/secrets/jwt_secret
@@ -39,7 +58,7 @@ services:
       - tws_internal
 
   nginx:
-    image: nginx:alpine
+    image: nginx:1.30-alpine
     container_name: tws-nginx
     restart: unless-stopped
     ports:
@@ -61,7 +80,7 @@ services:
       - "8000"
     environment:
       TWS_HOST: tws
-      TWS_PORT: "8888"
+      TRADING_MODE: ${TRADING_MODE:-live}   # picks port 7496 (live) or 7497 (paper)
       TWS_CLIENT_ID: "10"
       TWS_TIMEOUT: "10"
       API_KEY: ${API_KEY}
@@ -70,11 +89,19 @@ services:
       - tws
       - authelia
     networks:
-      - tws_internal
+      tws_internal:
+        # Fixed address: tws only accepts API connections from here.
+        ipv4_address: 172.28.0.10
 
 networks:
   tws_internal:
     driver: bridge
+    ipam:
+      config:
+        # If this clashes with a network on your host, change it here and in
+        # API_ALLOWED_RANGE / ipv4_address above.
+        - subnet: 172.28.0.0/24
 
 volumes:
   authelia_data:
+  tws_settings:

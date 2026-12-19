@@ -1,0 +1,14 @@
+[Logon]
+Locale=en
+TimeZone=America/Chicago
+Individual=1
+colorPalletName=dark
+FontSize=16
+UseSSL=true
+os_titlebar=false
+s3store=false
+displayedproxymsg=1
+ibkrBranding=pro
+
+[Communication]
+Region=usr

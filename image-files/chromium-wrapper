@@ -1,4 +1,5 @@
 #!/bin/bash
+# --no-sandbox: Chromium's sandbox needs kernel features Docker blocks by default.
 exec /usr/bin/chromium \
     --no-sandbox \
     --test-type \

@@ -1,0 +1,16 @@
+#!/bin/bash
+# X server + VNC server for the TWS desktop.
+#
+# With VNC_PASSWORD set, VNC requires that password and listens on all
+# interfaces (so a raw VNC client can use a published 5900). Without it, VNC
+# has no password and accepts only connections from inside the container,
+# which is all noVNC needs.
+set -euo pipefail
+
+if [ -f "$HOME/.vnc/passwd" ]; then
+    security=(-SecurityTypes VncAuth -PasswordFile "$HOME/.vnc/passwd")
+else
+    security=(-SecurityTypes None -localhost)
+fi
+
+exec Xvnc :0 "${security[@]}" -AlwaysShared=1 -geometry "${VNC_GEOMETRY:-1920x1080}" -desktop TWS

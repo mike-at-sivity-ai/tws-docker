@@ -27,7 +27,7 @@ session:
   name: authelia_session
   expiration: 8h
   inactivity: 1h
-  domain: tws.upshon.net
+  domain: '{{ env "TWS_DOMAIN" }}'
 
 regulation:
   max_retries: 5

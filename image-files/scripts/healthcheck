@@ -1,0 +1,12 @@
+#!/bin/bash
+# Healthy when TWS is logged in with its API socket listening, and socat is
+# publishing it. Unhealthy while waiting for login or 2FA, which is exactly
+# when you want to know.
+#
+# It reads the kernel's socket table rather than connecting, so it doesn't
+# open (and drop) an API connection to TWS every few seconds.
+source /usr/local/lib/tws-env.sh
+
+is_listening "$TWS_INTERNAL_PORT" || { echo "TWS API not listening (not logged in?)"; exit 1; }
+is_listening "$API_PORT" || { echo "socat not listening on $API_PORT"; exit 1; }
+echo "ok"

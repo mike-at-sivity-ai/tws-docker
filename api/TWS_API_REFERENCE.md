@@ -1,6 +1,6 @@
 # TWS API Reference
 
-This project exposes the Interactive Brokers TWS/IB Gateway API on **port 8888** via socat port-forwarding (internal ports 7496 for live, 7497 for paper trading). This reference covers how to connect and retrieve account data, positions, orders, and market data programmatically.
+This project exposes the Interactive Brokers TWS API on IB's default ports: **7496** for live trading and **7497** for paper trading (set by `TRADING_MODE`). This reference covers how to connect and retrieve account data, positions, orders, and market data programmatically.
 
 The TWS API is **socket-based**, not REST/HTTP. All interaction goes through a persistent TCP connection using a proprietary binary protocol.
 
@@ -27,7 +27,7 @@ Two Python libraries can communicate with the TWS API:
 from ib_insync import IB
 
 ib = IB()
-ib.connect('localhost', 8888, clientId=1)
+ib.connect('localhost', 7496, clientId=1)
 
 # ... do work ...
 
@@ -41,7 +41,7 @@ ib.disconnect()
 **Context manager** (auto-disconnects):
 
 ```python
-with IB().connect('localhost', 8888, clientId=1) as ib:
+with IB().connect('localhost', 7496, clientId=1) as ib:
     positions = ib.positions()
 ```
 
@@ -60,7 +60,7 @@ class IBApp(EWrapper, EClient):
         print(f"Error {errorCode}: {errorString}")
 
 app = IBApp()
-app.connect('localhost', 8888, clientId=1)
+app.connect('localhost', 7496, clientId=1)
 
 thread = threading.Thread(target=app.run, daemon=True)
 thread.start()
@@ -78,7 +78,7 @@ The native API is event-driven: you send requests via `EClient` methods and rece
 from ib_insync import IB
 
 ib = IB()
-ib.connect('localhost', 8888, clientId=1)
+ib.connect('localhost', 7496, clientId=1)
 
 summary = ib.accountSummary()  # list of AccountValue objects
 
@@ -140,7 +140,7 @@ class IBApp(EWrapper, EClient):
         self.disconnect()
 
 app = IBApp()
-app.connect('localhost', 8888, clientId=1)
+app.connect('localhost', 7496, clientId=1)
 app.reqAccountSummary(reqId=1, groupName='All', tags=TAGS)
 app.run()
 ```
@@ -157,7 +157,7 @@ For per-account updates that push whenever values change, use `reqAccountUpdates
 from ib_insync import IB
 
 ib = IB()
-ib.connect('localhost', 8888, clientId=1)
+ib.connect('localhost', 7496, clientId=1)
 
 positions = ib.positions()  # list of Position(account, contract, position, avgCost)
 
@@ -194,7 +194,7 @@ class IBApp(EWrapper, EClient):
         self.disconnect()
 
 app = IBApp()
-app.connect('localhost', 8888, clientId=1)
+app.connect('localhost', 7496, clientId=1)
 app.reqPositions()
 app.run()
 ```
@@ -211,7 +211,7 @@ Use `cancelPositions()` to stop receiving real-time position updates after you h
 from ib_insync import IB
 
 ib = IB()
-ib.connect('localhost', 8888, clientId=1)
+ib.connect('localhost', 7496, clientId=1)
 
 # Orders placed by THIS client only
 orders = ib.openOrders()
@@ -266,7 +266,7 @@ class IBApp(EWrapper, EClient):
         print(f"OrderId {orderId}: {status} — filled {filled}, remaining {remaining}")
 
 app = IBApp()
-app.connect('localhost', 8888, clientId=1)
+app.connect('localhost', 7496, clientId=1)
 app.reqAllOpenOrders()  # all clients; use reqOpenOrders() for this client only
 app.run()
 ```
@@ -281,7 +281,7 @@ app.run()
 from ib_insync import IB
 
 ib = IB()
-ib.connect('localhost', 8888, clientId=1)
+ib.connect('localhost', 7496, clientId=1)
 
 account = ib.managedAccounts()[0]  # get your account number
 
@@ -321,7 +321,7 @@ class IBApp(EWrapper, EClient):
         print(f"Position: {pos}, Daily: {dailyPnL:.2f}, Value: {value:.2f}")
 
 app = IBApp()
-app.connect('localhost', 8888, clientId=1)
+app.connect('localhost', 7496, clientId=1)
 app.reqPnL(reqId=1, account='U1234567', modelCode='')
 # For single position: app.reqPnLSingle(reqId=2, account='U1234567', modelCode='', conid=265598)
 app.run()
@@ -339,7 +339,7 @@ from ib_insync import ExecutionFilter
 import datetime
 
 ib = IB()
-ib.connect('localhost', 8888, clientId=1)
+ib.connect('localhost', 7496, clientId=1)
 
 # All fills from today
 fills = ib.executions()
@@ -379,7 +379,7 @@ class IBApp(EWrapper, EClient):
               f"Realized PnL: {commissionReport.realizedPNL}")
 
 app = IBApp()
-app.connect('localhost', 8888, clientId=1)
+app.connect('localhost', 7496, clientId=1)
 
 filt = ExecutionFilter()
 # filt.side = 'BOT'           # filter by side
@@ -402,7 +402,7 @@ Before requesting market data or placing orders you need a `Contract` object. Al
 from ib_insync import IB, Stock, Option, Future, Forex, Contract
 
 ib = IB()
-ib.connect('localhost', 8888, clientId=1)
+ib.connect('localhost', 7496, clientId=1)
 
 # US Stock
 aapl = Stock('AAPL', 'SMART', 'USD')
@@ -445,7 +445,7 @@ c.currency = 'USD'
 from ib_insync import IB, Stock
 
 ib = IB()
-ib.connect('localhost', 8888, clientId=1)
+ib.connect('localhost', 7496, clientId=1)
 
 contract = Stock('AAPL', 'SMART', 'USD')
 ib.qualifyContracts(contract)
@@ -466,7 +466,7 @@ ib.disconnect()
 from ib_insync import IB, Stock
 
 ib = IB()
-ib.connect('localhost', 8888, clientId=1)
+ib.connect('localhost', 7496, clientId=1)
 
 contract = Stock('AAPL', 'SMART', 'USD')
 ib.qualifyContracts(contract)
@@ -506,7 +506,7 @@ contract.exchange = 'SMART'
 contract.currency = 'USD'
 
 app = IBApp()
-app.connect('localhost', 8888, clientId=1)
+app.connect('localhost', 7496, clientId=1)
 app.reqMktData(reqId=1, contract=contract,
                genericTickList='',
                snapshot=True,         # True = one-time; False = streaming
@@ -528,7 +528,7 @@ from ib_insync import IB, Stock
 import datetime
 
 ib = IB()
-ib.connect('localhost', 8888, clientId=1)
+ib.connect('localhost', 7496, clientId=1)
 
 contract = Stock('AAPL', 'SMART', 'USD')
 ib.qualifyContracts(contract)
@@ -572,7 +572,7 @@ class IBApp(EWrapper, EClient):
         self.disconnect()
 
 app = IBApp()
-app.connect('localhost', 8888, clientId=1)
+app.connect('localhost', 7496, clientId=1)
 app.reqHistoricalData(
     reqId=1,
     contract=contract,
@@ -600,7 +600,7 @@ app.run()
 from ib_insync import IB, Stock, MarketOrder, LimitOrder, StopOrder
 
 ib = IB()
-ib.connect('localhost', 8888, clientId=1)
+ib.connect('localhost', 7496, clientId=1)
 
 contract = Stock('AAPL', 'SMART', 'USD')
 ib.qualifyContracts(contract)
@@ -679,7 +679,7 @@ class IBApp(EWrapper, EClient):
         print(f"Order {orderId}: {status}")
 
 app = IBApp()
-app.connect('localhost', 8888, clientId=1)
+app.connect('localhost', 7496, clientId=1)
 app.run()
 ```
 
@@ -695,7 +695,7 @@ The `nextValidId` callback fires immediately on connect with a valid order ID. A
 from ib_insync import IB, Stock
 
 ib = IB()
-ib.connect('localhost', 8888, clientId=1)
+ib.connect('localhost', 7496, clientId=1)
 
 # Called whenever an order's status changes
 def on_order_status(trade):
@@ -738,7 +738,7 @@ For advisor or family office accounts:
 from ib_insync import IB
 
 ib = IB()
-ib.connect('localhost', 8888, clientId=1)
+ib.connect('localhost', 7496, clientId=1)
 
 accounts = ib.managedAccounts()
 print(accounts)  # e.g., ['U1234567', 'U7654321']
@@ -759,15 +759,15 @@ ib.disconnect()
 
 | Parameter | Value | Notes |
 |---|---|---|
-| Host | `localhost` | Or the Docker host IP if connecting from outside |
-| Port | `8888` | Live trading (socat → internal 7496) |
-| Paper port | `8888` | Same port, but set `IBC_TradingMode=paper` in `.env` |
+| Host | `localhost` (dev compose) or `tws` (from another service on `tws_internal`) | |
+| Port | `7496` | Live trading (`TRADING_MODE=live`, the default) |
+| Paper port | `7497` | `TRADING_MODE=paper` |
 | clientId | 1–32 | Any unique integer per simultaneous client |
 | Master clientId | 0 | Can view/cancel orders from all other clients |
 
-**Switching to paper trading:** Edit `.env` and set `IBC_TradingMode=paper`, then `docker compose up -d --force-recreate tws` to restart the container with paper mode.
+**Switching to paper trading:** set `TRADING_MODE=paper` in `.env`, then `docker compose up -d --force-recreate tws api`. Only the matching port is open.
 
-**API security:** Port 8888 has no authentication. Bind it to localhost only (already the case in `docker-compose.yml` — the port is not published to `0.0.0.0` by default; verify with `docker compose port tws 8888`).
+**API security:** the TWS API has no authentication of its own. The production compose file doesn't publish it to the host at all, and `API_ALLOWED_RANGE` limits which source addresses may connect (only the `api` service by default). The dev compose file publishes it on `127.0.0.1` only.
 
 ---
 
@@ -777,7 +777,7 @@ ib.disconnect()
 from ib_insync import IB, Stock, Forex, Future
 
 ib = IB()
-ib.connect('localhost', 8888, clientId=1)
+ib.connect('localhost', 7496, clientId=1)
 
 # --- Snapshot of everything ---
 account      = ib.managedAccounts()[0]

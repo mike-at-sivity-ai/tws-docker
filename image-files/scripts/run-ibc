@@ -1,0 +1,52 @@
+#!/bin/bash
+# Runs TWS under IBC, and shuts it down tidily on SIGTERM.
+#
+# ibcstart.sh (bash) doesn't pass SIGTERM on to Java, so a plain stop would
+# kill TWS before it saves its settings. Instead, on SIGTERM we send STOP to
+# IBC's command server, which closes TWS properly, and wait for it to exit.
+# supervisord's stopwaitsecs bounds how long that may take.
+set -uo pipefail
+
+source /usr/local/lib/tws-env.sh
+/usr/local/bin/wait-for-x
+
+# The installer puts TWS in a directory named after its major version
+# (e.g. ~/Jts/1037). Pick the newest if there is more than one.
+tws_version=$(find "$TWS_INSTALL_DIR" -mindepth 1 -maxdepth 1 -type d -regex '.*/[0-9]+' \
+    -printf '%f\n' | sort -n | tail -1)
+if [ -z "$tws_version" ]; then
+    echo "No TWS installation found in $TWS_INSTALL_DIR" >&2
+    exit 1
+fi
+
+# Java heap for TWS. IBC reads tws.vmoptions at each start.
+sed -i "s/^-Xmx.*/-Xmx${TWS_JAVA_HEAP:-2048m}/" "$TWS_INSTALL_DIR/$tws_version/tws.vmoptions"
+
+/opt/ibc/scripts/ibcstart.sh "$tws_version" \
+    "--tws-path=$TWS_INSTALL_DIR" \
+    "--tws-settings-path=$TWS_SETTINGS_DIR" \
+    "--ibc-ini=$IBC_INI" \
+    "--mode=$TRADING_MODE" \
+    "--user=$IB_USERNAME" \
+    "--pw=$IB_PASSWORD" \
+    "--on2fatimeout=restart" &
+ibc_pid=$!
+
+stop_tws() {
+    echo "Stopping TWS via the IBC command server"
+    if exec 3<>"/dev/tcp/127.0.0.1/$IBC_COMMAND_PORT" 2>/dev/null; then
+        echo STOP >&3
+        exec 3>&-
+    else
+        echo "IBC command server not reachable; sending SIGTERM instead"
+        kill -TERM "$ibc_pid" 2>/dev/null
+    fi
+}
+trap stop_tws TERM INT
+
+# `wait` returns early when the trap fires, so keep waiting until IBC is gone.
+wait "$ibc_pid"; rc=$?
+while kill -0 "$ibc_pid" 2>/dev/null; do
+    wait "$ibc_pid"; rc=$?
+done
+exit "$rc"

@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""Sends a notification when the TWS API goes down or comes back.
+
+Does nothing unless ALERT_WEBHOOK_URL is set. The message is POSTed as a plain
+text body with a Title header, which works as-is with ntfy
+(https://ntfy.sh/<your-topic>) and with anything that accepts a text POST.
+
+The usual reason for an alert is that TWS is waiting for IB Key 2FA (weekly,
+and after any full restart), or another session took over the login.
+"""
+
+import os
+import subprocess
+import sys
+import time
+import urllib.request
+
+URL = os.environ.get("ALERT_WEBHOOK_URL", "").strip()
+DOWN_AFTER = int(os.environ.get("ALERT_DOWN_AFTER_SECONDS", "300"))
+INTERVAL = 30
+NAME = os.environ.get("ALERT_NAME", "TWS")
+
+
+def healthy() -> bool:
+    return subprocess.run(["/usr/local/bin/healthcheck"], capture_output=True).returncode == 0
+
+
+def notify(title: str, body: str) -> None:
+    req = urllib.request.Request(URL, data=body.encode(), method="POST", headers={"Title": title})
+    try:
+        urllib.request.urlopen(req, timeout=10).close()
+        print(f"tws-alert: sent '{title}'", flush=True)
+    except Exception as exc:  # never let a failed alert take the watcher down
+        print(f"tws-alert: failed to send '{title}': {exc}", file=sys.stderr, flush=True)
+
+
+def main() -> None:
+    if not URL:
+        print("tws-alert: ALERT_WEBHOOK_URL not set; alerts disabled", flush=True)
+        while True:  # stay up so supervisord doesn't keep restarting us
+            time.sleep(3600)
+
+    mode = os.environ.get("TRADING_MODE", "live")
+    reported_down = False
+    down_since = time.monotonic()  # starts "down" until the first login
+    while True:
+        if healthy():
+            if reported_down:
+                notify(f"{NAME} API is back up", f"TWS ({mode}) is logged in and accepting API connections.")
+            reported_down = False
+            down_since = None
+        else:
+            if down_since is None:
+                down_since = time.monotonic()
+            if not reported_down and time.monotonic() - down_since >= DOWN_AFTER:
+                minutes = DOWN_AFTER // 60
+                notify(
+                    f"{NAME} API is down",
+                    f"TWS ({mode}) hasn't accepted API connections for {minutes}+ minutes. "
+                    "It is probably waiting for IB Key 2FA, or another session took over the login. "
+                    "Check the desktop via noVNC.",
+                )
+                reported_down = True
+        time.sleep(INTERVAL)
+
+
+if __name__ == "__main__":
+    main()
