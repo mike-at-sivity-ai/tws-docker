@@ -1,10 +1,7 @@
 #!/bin/bash
 # Publishes the TWS API on IB's default port (7496 live / 7497 paper) and
-# forwards to TWS's loopback-only port.
-#
-# TWS sees every forwarded client as 127.0.0.1, so TWS's own trusted-IP check
-# can't protect the API. API_ALLOWED_RANGE does that job instead: set it to
-# the address(es) of your API clients, e.g. 172.28.0.10/32.
+# forwards to TWS's loopback-only port. Docker publishes the port on the host's
+# 127.0.0.1 only, so only programs on this machine can connect.
 set -euo pipefail
 
 source /usr/local/lib/tws-env.sh
@@ -20,12 +17,5 @@ fi
 # TWS may still hold the public port for a moment after moving.
 while is_listening "$API_PORT"; do sleep 1; done
 
-listen="TCP-LISTEN:${API_PORT},fork,reuseaddr"
-if [ -n "${API_ALLOWED_RANGE:-}" ]; then
-    listen="${listen},range=${API_ALLOWED_RANGE}"
-    echo "TWS API: port $API_PORT, accepting clients from $API_ALLOWED_RANGE"
-else
-    echo "TWS API: port $API_PORT, accepting clients from ANY address (API_ALLOWED_RANGE is not set)"
-fi
-
-exec socat "$listen" "TCP:127.0.0.1:${TWS_INTERNAL_PORT}"
+echo "TWS API: listening on port $API_PORT ($TRADING_MODE)"
+exec socat "TCP-LISTEN:${API_PORT},fork,reuseaddr" "TCP:127.0.0.1:${TWS_INTERNAL_PORT}"
