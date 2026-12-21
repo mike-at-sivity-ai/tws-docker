@@ -2,7 +2,6 @@
 # launcher-only panel down the left edge, kept below all windows.
 # TWS: starts it after it has been closed (or brings it to the front).
 # Chromium: opens a browser window.
-# Shut down: closes TWS and stops the container (asks first).
 
 panel_items = L
 panel_size = 236 76
@@ -25,7 +24,6 @@ launcher_icon_size = 64
 launcher_tooltip = 1
 launcher_item_app = /usr/share/applications/tws.desktop
 launcher_item_app = /usr/share/applications/chromium-wrapper.desktop
-launcher_item_app = /usr/share/applications/tws-shutdown.desktop
 launcher_icon_theme = hicolor
 
 tooltip_show_timeout = 0.3

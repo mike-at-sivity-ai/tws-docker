@@ -1,10 +1,10 @@
 # tint2 config for TWS Docker
-# panel_items: T=taskbar, C=clock (right side)
+# panel_items: C=clock (no taskbar)
 
 #---------------------------------------------
 # PANEL
 #---------------------------------------------
-panel_items = TC
+panel_items = C
 panel_size = 100% 30
 panel_margin = 0 0
 panel_padding = 2 0 2
